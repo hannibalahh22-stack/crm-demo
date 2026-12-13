@@ -1,0 +1,1407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NexusCRM — Modern Customer Relationship Management</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Inter Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                            900: '#312e81',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom scrollbar for sleek SaaS look */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        .kanban-col-scroll {
+            max-height: calc(100vh - 240px);
+            min-height: 360px;
+        }
+        .drag-over {
+            background-color: #eef2ff !important;
+            border-color: #6366f1 !important;
+            border-style: dashed !important;
+        }
+        .dragging {
+            opacity: 0.45;
+            transform: scale(0.98);
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased overflow-x-hidden selection:bg-brand-100 selection:text-brand-900">
+
+    <!-- App Container -->
+    <div class="flex h-screen overflow-hidden">
+
+        <!-- Mobile Sidebar Backdrop -->
+        <div id="sidebar-backdrop" onclick="toggleMobileSidebar()" class="fixed inset-0 bg-slate-900/50 z-30 hidden lg:hidden backdrop-blur-xs transition-opacity"></div>
+
+        <!-- Sidebar Navigation -->
+        <aside id="sidebar" class="fixed inset-y-0 left-0 z-40 w-64 bg-slate-900 text-slate-300 flex flex-col transition-transform duration-300 -translate-x-full lg:translate-x-0 lg:static lg:inset-auto shrink-0">
+            <!-- Brand Header -->
+            <div class="h-16 flex items-center justify-between px-6 border-b border-slate-800">
+                <div class="flex items-center gap-3">
+                    <div class="w-8 h-8 rounded-lg bg-brand-600 flex items-center justify-center text-white font-bold shadow-md shadow-brand-600/30">
+                        <i data-lucide="layers" class="w-5 h-5"></i>
+                    </div>
+                    <span class="text-white font-bold text-lg tracking-tight">Nexus<span class="text-brand-500">CRM</span></span>
+                </div>
+                <button onclick="toggleMobileSidebar()" class="lg:hidden text-slate-400 hover:text-white p-1">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Navigation Links -->
+            <nav class="flex-1 px-3 py-6 space-y-1.5 overflow-y-auto">
+                <p class="px-3 text-xs font-semibold text-slate-500 uppercase tracking-wider mb-3">Workspace</p>
+                
+                <button onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all bg-brand-600 text-white shadow-sm">
+                    <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+                    Dashboard Overview
+                </button>
+
+                <button onclick="switchTab('contacts')" data-tab="contacts" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800/80 hover:text-white transition-all">
+                    <span class="flex items-center gap-3">
+                        <i data-lucide="users" class="w-4 h-4"></i>
+                        Contacts & Leads
+                    </span>
+                    <span id="nav-contact-count" class="text-xs bg-slate-800 text-slate-300 px-2 py-0.5 rounded-full">0</span>
+                </button>
+
+                <button onclick="switchTab('pipeline')" data-tab="pipeline" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800/80 hover:text-white transition-all">
+                    <span class="flex items-center gap-3">
+                        <i data-lucide="kanban" class="w-4 h-4"></i>
+                        Sales Pipeline
+                    </span>
+                    <span id="nav-deal-count" class="text-xs bg-slate-800 text-slate-300 px-2 py-0.5 rounded-full">0</span>
+                </button>
+
+                <button onclick="switchTab('tasks')" data-tab="tasks" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800/80 hover:text-white transition-all">
+                    <span class="flex items-center gap-3">
+                        <i data-lucide="check-square" class="w-4 h-4"></i>
+                        Activity & Tasks
+                    </span>
+                    <span id="nav-task-count" class="text-xs bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded-full">0</span>
+                </button>
+            </nav>
+
+            <!-- User Profile Footer -->
+            <div class="p-4 border-t border-slate-800">
+                <div class="flex items-center gap-3 p-2 rounded-xl bg-slate-800/50">
+                    <div class="w-9 h-9 rounded-full bg-gradient-to-tr from-brand-500 to-purple-500 flex items-center justify-center text-white font-semibold text-sm shrink-0">
+                        AM
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <p class="text-sm font-medium text-white truncate">Alex Morgan</p>
+                        <p class="text-xs text-slate-400 truncate">VP of Revenue</p>
+                    </div>
+                    <button onclick="resetDemoData()" title="Reset Sample Data" class="p-1.5 text-slate-400 hover:text-white hover:bg-slate-700 rounded-lg transition-colors">
+                        <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Workspace Content -->
+        <div class="flex-1 flex flex-col min-w-0 overflow-hidden">
+            
+            <!-- Top Header Bar -->
+            <header class="h-16 bg-white border-b border-slate-200 px-4 sm:px-8 flex items-center justify-between shrink-0 z-20">
+                <div class="flex items-center gap-3">
+                    <button onclick="toggleMobileSidebar()" class="lg:hidden p-2 -ml-2 text-slate-600 hover:bg-slate-100 rounded-lg">
+                        <i data-lucide="menu" class="w-5 h-5"></i>
+                    </button>
+                    <div>
+                        <h1 id="page-title" class="text-lg sm:text-xl font-bold text-slate-900">Dashboard Overview</h1>
+                        <p id="page-subtitle" class="text-xs text-slate-500 hidden sm:block">Real-time revenue metrics, pipeline health, and recent activity</p>
+                    </div>
+                </div>
+
+                <!-- Quick Action Buttons -->
+                <div class="flex items-center gap-2 sm:gap-3">
+                    <button onclick="openAddContactModal()" class="inline-flex items-center gap-2 px-3.5 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-xl hover:bg-slate-50 transition-all shadow-2xs">
+                        <i data-lucide="user-plus" class="w-4 h-4 text-slate-500"></i>
+                        <span class="hidden sm:inline">Add Contact</span>
+                    </button>
+                    <button onclick="openAddDealModal()" class="inline-flex items-center gap-2 px-3.5 py-2 text-xs sm:text-sm font-medium text-white bg-brand-600 rounded-xl hover:bg-brand-700 transition-all shadow-sm shadow-brand-600/20">
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                        <span>New Deal</span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Scrollable View Container -->
+            <main class="flex-1 overflow-y-auto p-4 sm:p-8">
+
+                <!-- ========================================== -->
+                <!-- VIEW 1: DASHBOARD OVERVIEW                 -->
+                <!-- ========================================== -->
+                <section id="view-dashboard" class="tab-view space-y-6 max-w-7xl mx-auto">
+                    
+                    <!-- KPI Cards Grid -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-6">
+                        <!-- Total Pipeline Value -->
+                        <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-2xs hover:shadow-md transition-shadow">
+                            <div class="flex items-center justify-between mb-4">
+                                <span class="text-sm font-medium text-slate-500">Total Pipeline Value</span>
+                                <div class="w-10 h-10 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center">
+                                    <i data-lucide="dollar-sign" class="w-5 h-5"></i>
+                                </div>
+                            </div>
+                            <div class="flex items-baseline justify-between">
+                                <h2 id="kpi-pipeline-value" class="text-2xl sm:text-3xl font-bold text-slate-900">$0</h2>
+                                <span class="inline-flex items-center gap-1 text-xs font-semibold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">
+                                    <i data-lucide="trending-up" class="w-3 h-3"></i> Live
+                                </span>
+                            </div>
+                            <p id="kpi-open-deals-sub" class="text-xs text-slate-400 mt-2">Across 0 active deals</p>
+                        </div>
+
+                        <!-- Active Leads -->
+                        <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-2xs hover:shadow-md transition-shadow">
+                            <div class="flex items-center justify-between mb-4">
+                                <span class="text-sm font-medium text-slate-500">Active Leads</span>
+                                <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+                                    <i data-lucide="sparkles" class="w-5 h-5"></i>
+                                </div>
+                            </div>
+                            <div class="flex items-baseline justify-between">
+                                <h2 id="kpi-active-leads" class="text-2xl sm:text-3xl font-bold text-slate-900">0</h2>
+                                <span class="inline-flex items-center gap-1 text-xs font-semibold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full">
+                                    Top of Funnel
+                                </span>
+                            </div>
+                            <p id="kpi-total-contacts-sub" class="text-xs text-slate-400 mt-2">Out of 0 total contacts</p>
+                        </div>
+
+                        <!-- Win Rate -->
+                        <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-2xs hover:shadow-md transition-shadow">
+                            <div class="flex items-center justify-between mb-4">
+                                <span class="text-sm font-medium text-slate-500">Deal Win Rate</span>
+                                <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                                    <i data-lucide="target" class="w-5 h-5"></i>
+                                </div>
+                            </div>
+                            <div class="flex items-baseline justify-between">
+                                <h2 id="kpi-win-rate" class="text-2xl sm:text-3xl font-bold text-slate-900">0%</h2>
+                                <span class="inline-flex items-center gap-1 text-xs font-semibold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">
+                                    Conversion
+                                </span>
+                            </div>
+                            <p id="kpi-win-rate-sub" class="text-xs text-slate-400 mt-2">0 won of 0 total deals</p>
+                        </div>
+
+                        <!-- Closed Won Revenue -->
+                        <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-2xs hover:shadow-md transition-shadow">
+                            <div class="flex items-center justify-between mb-4">
+                                <span class="text-sm font-medium text-slate-500">Monthly Closed Won</span>
+                                <div class="w-10 h-10 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center">
+                                    <i data-lucide="award" class="w-5 h-5"></i>
+                                </div>
+                            </div>
+                            <div class="flex items-baseline justify-between">
+                                <h2 id="kpi-closed-won" class="text-2xl sm:text-3xl font-bold text-slate-900">$0</h2>
+                                <span id="kpi-closed-count-badge" class="inline-flex items-center gap-1 text-xs font-semibold text-purple-700 bg-purple-50 px-2 py-0.5 rounded-full">
+                                    0 Deals
+                                </span>
+                            </div>
+                            <p class="text-xs text-slate-400 mt-2">Booked recurring & project revenue</p>
+                        </div>
+                    </div>
+
+                    <!-- Middle Row: Stage Breakdown + Activity Feed -->
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        
+                        <!-- Pipeline Stage Distribution -->
+                        <div class="lg:col-span-2 bg-white p-6 rounded-2xl border border-slate-200/80 shadow-2xs flex flex-col justify-between">
+                            <div>
+                                <div class="flex items-center justify-between mb-6">
+                                    <div>
+                                        <h3 class="text-base font-bold text-slate-900">Pipeline Breakdown by Stage</h3>
+                                        <p class="text-xs text-slate-500">Live distribution of deal volume across funnel stages</p>
+                                    </div>
+                                    <button onclick="switchTab('pipeline')" class="text-xs font-semibold text-brand-600 hover:text-brand-700 flex items-center gap-1">
+                                        Open Board <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                                    </button>
+                                </div>
+                                <div id="dashboard-stage-bars" class="space-y-4">
+                                    <!-- Dynamically populated progress bars -->
+                                </div>
+                            </div>
+
+                            <div class="mt-6 pt-5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-500">
+                                <span>Tip: Drag deals in the <strong>Sales Pipeline</strong> tab to watch these metrics recalculate live.</span>
+                                <span id="dashboard-avg-deal" class="font-semibold text-slate-700">Avg. Deal Size: $0</span>
+                            </div>
+                        </div>
+
+                        <!-- Recent Activity Feed -->
+                        <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-2xs flex flex-col">
+                            <div class="flex items-center justify-between mb-5">
+                                <div>
+                                    <h3 class="text-base font-bold text-slate-900">Recent Activity</h3>
+                                    <p class="text-xs text-slate-500">Real-time CRM audit log</p>
+                                </div>
+                                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                            </div>
+                            <div id="dashboard-activity-feed" class="space-y-4 overflow-y-auto max-h-80 pr-1">
+                                <!-- Dynamically populated activity items -->
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ========================================== -->
+                <!-- VIEW 2: CONTACTS & LEADS                   -->
+                <!-- ========================================== -->
+                <section id="view-contacts" class="tab-view hidden space-y-6 max-w-7xl mx-auto">
+                    
+                    <!-- Search & Filter Toolbar -->
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs flex flex-col sm:flex-row gap-4 items-stretch sm:items-center justify-between">
+                        <!-- Search Input -->
+                        <div class="relative flex-1 max-w-md">
+                            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                            <input type="text" id="contact-search" oninput="renderContacts()" placeholder="Search name, company, email, or role..." class="w-full pl-10 pr-4 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white transition-all">
+                        </div>
+
+                        <!-- Status Filter Pills -->
+                        <div class="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0" id="contact-status-filters">
+                            <button onclick="setContactFilter('All')" data-status="All" class="filter-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 text-white transition-all">All</button>
+                            <button onclick="setContactFilter('Lead')" data-status="Lead" class="filter-pill px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all">Lead</button>
+                            <button onclick="setContactFilter('Qualified')" data-status="Qualified" class="filter-pill px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all">Qualified</button>
+                            <button onclick="setContactFilter('Customer')" data-status="Customer" class="filter-pill px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all">Customer</button>
+                            <button onclick="setContactFilter('Churned')" data-status="Churned" class="filter-pill px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all">Churned</button>
+                        </div>
+                    </div>
+
+                    <!-- Contacts Table Card -->
+                    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="border-b border-slate-200 bg-slate-50/80 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                                        <th class="py-3.5 px-6">Contact</th>
+                                        <th class="py-3.5 px-6">Company</th>
+                                        <th class="py-3.5 px-6">Status</th>
+                                        <th class="py-3.5 px-6">Deal Value</th>
+                                        <th class="py-3.5 px-6">Last Interaction</th>
+                                        <th class="py-3.5 px-6 text-right">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="contacts-table-body" class="divide-y divide-slate-100 text-sm">
+                                    <!-- Dynamically populated rows -->
+                                </tbody>
+                            </table>
+                        </div>
+                        <div id="contacts-empty-state" class="hidden py-12 text-center">
+                            <div class="w-12 h-12 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+                                <i data-lucide="user-x" class="w-6 h-6"></i>
+                            </div>
+                            <p class="text-sm font-medium text-slate-900">No contacts match your filter</p>
+                            <p class="text-xs text-slate-500 mt-1">Try clearing your search query or switching status tabs.</p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ========================================== -->
+                <!-- VIEW 3: SALES PIPELINE (KANBAN)            -->
+                <!-- ========================================== -->
+                <section id="view-pipeline" class="tab-view hidden h-full flex flex-col">
+                    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                        <p class="text-xs sm:text-sm text-slate-500">Drag and drop cards across stages or use quick-advance arrows to update deal status.</p>
+                        <div class="flex items-center gap-3 text-xs font-medium text-slate-600 bg-white px-3.5 py-2 rounded-xl border border-slate-200">
+                            <span>Weighted Forecast:</span>
+                            <span id="pipeline-weighted-total" class="font-bold text-brand-600 text-sm">$0</span>
+                        </div>
+                    </div>
+
+                    <!-- Horizontal Scroll Kanban Board -->
+                    <div id="kanban-board" class="flex gap-4 overflow-x-auto pb-4 items-start flex-1">
+                        <!-- Dynamically populated columns -->
+                    </div>
+                </section>
+
+                <!-- ========================================== -->
+                <!-- VIEW 4: ACTIVITY & TASKS                   -->
+                <!-- ========================================== -->
+                <section id="view-tasks" class="tab-view hidden space-y-6 max-w-5xl mx-auto">
+                    
+                    <!-- Quick Add Task Form -->
+                    <form onsubmit="handleAddTask(event)" class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-2xs flex flex-col sm:flex-row gap-3">
+                        <input type="text" id="new-task-title" required placeholder="Add a follow-up task (e.g., Send revised MSA to Acme Corp)..." class="flex-1 px-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white">
+                        
+                        <select id="new-task-contact" class="px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+                            <!-- Populated with contacts -->
+                        </select>
+
+                        <select id="new-task-priority" class="px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+                            <option value="High">High Priority</option>
+                            <option value="Medium" selected>Medium Priority</option>
+                            <option value="Low">Low Priority</option>
+                        </select>
+
+                        <button type="submit" class="px-5 py-2.5 bg-brand-600 hover:bg-brand-700 text-white text-sm font-medium rounded-xl transition-colors inline-flex items-center justify-center gap-2 shrink-0">
+                            <i data-lucide="plus" class="w-4 h-4"></i> Add Task
+                        </button>
+                    </form>
+
+                    <!-- Tasks List -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <!-- Open Tasks -->
+                        <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-2xs">
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                                    <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+                                    Upcoming & Due
+                                </h3>
+                                <span id="open-tasks-badge" class="text-xs font-semibold bg-slate-100 text-slate-700 px-2.5 py-0.5 rounded-full">0</span>
+                            </div>
+                            <div id="open-tasks-list" class="space-y-3">
+                                <!-- Populated dynamically -->
+                            </div>
+                        </div>
+
+                        <!-- Completed Tasks -->
+                        <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-2xs">
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                                    Completed
+                                </h3>
+                                <span id="completed-tasks-badge" class="text-xs font-semibold bg-emerald-50 text-emerald-700 px-2.5 py-0.5 rounded-full">0</span>
+                            </div>
+                            <div id="completed-tasks-list" class="space-y-3">
+                                <!-- Populated dynamically -->
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+            </main>
+        </div>
+    </div>
+
+    <!-- ========================================================== -->
+    <!-- SLIDE-OVER DRAWER: CUSTOMER DETAILS & INTERACTION HISTORY  -->
+    <!-- ========================================================== -->
+    <div id="contact-drawer-overlay" onclick="closeContactDrawer()" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-40 hidden transition-opacity"></div>
+    <aside id="contact-drawer" class="fixed inset-y-0 right-0 z-50 w-full max-w-lg bg-white shadow-2xl border-l border-slate-200 flex flex-col translate-x-full transition-transform duration-300">
+        <!-- Drawer Header -->
+        <div class="px-6 py-5 border-b border-slate-200 flex items-start justify-between bg-slate-50/50">
+            <div class="flex items-center gap-4">
+                <div id="drawer-avatar" class="w-12 h-12 rounded-2xl bg-brand-600 text-white font-bold text-lg flex items-center justify-center shadow-sm">
+                    JD
+                </div>
+                <div>
+                    <div class="flex items-center gap-2.5">
+                        <h2 id="drawer-name" class="text-lg font-bold text-slate-900">Contact Name</h2>
+                        <span id="drawer-status-badge"></span>
+                    </div>
+                    <p id="drawer-role-company" class="text-xs text-slate-500 mt-0.5">Role at Company</p>
+                </div>
+            </div>
+            <button onclick="closeContactDrawer()" class="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-xl transition-colors">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+
+        <!-- Drawer Body -->
+        <div class="flex-1 overflow-y-auto p-6 space-y-6">
+            <!-- Quick Contact Info Grid -->
+            <div class="grid grid-cols-2 gap-3 bg-slate-50 p-4 rounded-2xl border border-slate-200/70 text-xs">
+                <div>
+                    <span class="text-slate-400 block mb-0.5">Email Address</span>
+                    <span id="drawer-email" class="font-medium text-slate-800 break-all">email@company.com</span>
+                </div>
+                <div>
+                    <span class="text-slate-400 block mb-0.5">Phone</span>
+                    <span id="drawer-phone" class="font-medium text-slate-800">+1 (555) 000-0000</span>
+                </div>
+                <div>
+                    <span class="text-slate-400 block mb-0.5">Associated Deal Value</span>
+                    <span id="drawer-deal-value" class="font-bold text-brand-600 text-sm">$0</span>
+                </div>
+                <div>
+                    <span class="text-slate-400 block mb-0.5">Lifecycle Stage</span>
+                    <select id="drawer-status-select" onchange="updateContactStatusFromDrawer()" class="mt-0.5 bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                        <option value="Lead">Lead</option>
+                        <option value="Qualified">Qualified</option>
+                        <option value="Customer">Customer</option>
+                        <option value="Churned">Churned</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Log New Interaction Form -->
+            <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-2xs">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Log Interaction / Note</h3>
+                <form onsubmit="handleAddInteraction(event)" class="space-y-3">
+                    <div class="flex gap-2">
+                        <label class="flex-1 cursor-pointer">
+                            <input type="radio" name="interactionType" value="Note" checked class="peer sr-only">
+                            <div class="text-center py-1.5 px-2 rounded-xl border border-slate-200 text-xs font-medium text-slate-600 peer-checked:bg-brand-50 peer-checked:border-brand-500 peer-checked:text-brand-700 transition-all">
+                                📝 Note
+                            </div>
+                        </label>
+                        <label class="flex-1 cursor-pointer">
+                            <input type="radio" name="interactionType" value="Call" class="peer sr-only">
+                            <div class="text-center py-1.5 px-2 rounded-xl border border-slate-200 text-xs font-medium text-slate-600 peer-checked:bg-emerald-50 peer-checked:border-emerald-500 peer-checked:text-emerald-700 transition-all">
+                                📞 Call
+                            </div>
+                        </label>
+                        <label class="flex-1 cursor-pointer">
+                            <input type="radio" name="interactionType" value="Email" class="peer sr-only">
+                            <div class="text-center py-1.5 px-2 rounded-xl border border-slate-200 text-xs font-medium text-slate-600 peer-checked:bg-amber-50 peer-checked:border-amber-500 peer-checked:text-amber-700 transition-all">
+                                ✉️ Email
+                            </div>
+                        </label>
+                    </div>
+                    <textarea id="interaction-note-input" rows="2" required placeholder="Write call summary, email recap, or internal note..." class="w-full p-3 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white"></textarea>
+                    <div class="flex justify-end">
+                        <button type="submit" class="px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold rounded-xl transition-colors">
+                            Save Activity
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Interaction Timeline -->
+            <div>
+                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-4">Interaction History</h3>
+                <div id="drawer-timeline" class="space-y-4 relative before:absolute before:inset-y-0 before:left-4 before:w-0.5 before:bg-slate-200">
+                    <!-- Populated dynamically -->
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- ========================================================== -->
+    <!-- MODAL: ADD NEW DEAL                                        -->
+    <!-- ========================================================== -->
+    <div id="add-deal-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200">
+            <div class="flex items-center justify-between mb-5">
+                <h3 class="text-lg font-bold text-slate-900">Create New Deal</h3>
+                <button onclick="closeAddDealModal()" class="text-slate-400 hover:text-slate-700 p-1 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form onsubmit="handleCreateDeal(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Deal Title</label>
+                    <input type="text" id="deal-title-input" required placeholder="e.g., Enterprise Cloud Migration" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Deal Value ($)</label>
+                        <input type="number" id="deal-value-input" required min="100" step="100" placeholder="25000" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Initial Stage</label>
+                        <select id="deal-stage-input" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+                            <option value="New Lead">New Lead</option>
+                            <option value="Qualified">Qualified</option>
+                            <option value="Proposal Sent">Proposal Sent</option>
+                            <option value="Negotiation">Negotiation</option>
+                            <option value="Closed Won">Closed Won</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Associated Contact</label>
+                    <select id="deal-contact-input" required class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+                        <!-- Populated dynamically -->
+                    </select>
+                </div>
+                <div class="pt-3 flex justify-end gap-2">
+                    <button type="button" onclick="closeAddDealModal()" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl">Cancel</button>
+                    <button type="submit" class="px-5 py-2 text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 rounded-xl shadow-sm">Create Deal</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================================== -->
+    <!-- MODAL: ADD NEW CONTACT                                     -->
+    <!-- ========================================================== -->
+    <div id="add-contact-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200">
+            <div class="flex items-center justify-between mb-5">
+                <h3 class="text-lg font-bold text-slate-900">Add New Contact</h3>
+                <button onclick="closeAddContactModal()" class="text-slate-400 hover:text-slate-700 p-1 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form onsubmit="handleCreateContact(event)" class="space-y-4">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Full Name</label>
+                        <input type="text" id="contact-name-input" required placeholder="Sarah Jenkins" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Job Title</label>
+                        <input type="text" id="contact-role-input" required placeholder="CTO" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Company</label>
+                        <input type="text" id="contact-company-input" required placeholder="Vanguard Tech" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Status</label>
+                        <select id="contact-status-input" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+                            <option value="Lead">Lead</option>
+                            <option value="Qualified">Qualified</option>
+                            <option value="Customer">Customer</option>
+                            <option value="Churned">Churned</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Email</label>
+                        <input type="email" id="contact-email-input" required placeholder="sarah@vanguard.io" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Phone</label>
+                        <input type="text" id="contact-phone-input" placeholder="+1 (415) 890-2311" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    </div>
+                </div>
+                <div class="pt-3 flex justify-end gap-2">
+                    <button type="button" onclick="closeAddContactModal()" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl">Cancel</button>
+                    <button type="submit" class="px-5 py-2 text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 rounded-xl shadow-sm">Save Contact</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- ========================================================== -->
+    <!-- APPLICATION LOGIC (JAVASCRIPT)                             -->
+    <!-- ========================================================== -->
+    <script>
+        // --- 1. INITIAL SAMPLE DATA ---
+        const STAGES = [
+            { id: 'New Lead', color: 'bg-slate-500', probability: 0.15 },
+            { id: 'Qualified', color: 'bg-blue-500', probability: 0.35 },
+            { id: 'Proposal Sent', color: 'bg-amber-500', probability: 0.60 },
+            { id: 'Negotiation', color: 'bg-purple-500', probability: 0.80 },
+            { id: 'Closed Won', color: 'bg-emerald-500', probability: 1.00 }
+        ];
+
+        const INITIAL_DATA = {
+            contacts: [
+                {
+                    id: 'c1',
+                    name: 'Elena Rostova',
+                    role: 'VP of Engineering',
+                    company: 'Aether Dynamics',
+                    email: 'elena.r@aetherdynamics.io',
+                    phone: '+1 (415) 891-4420',
+                    status: 'Qualified',
+                    lastInteraction: '2 hours ago',
+                    interactions: [
+                        { type: 'Call', text: 'Discovery call completed. Team of 85 engineers looking to consolidate tooling by Q1.', time: 'Today, 1:15 PM' },
+                        { type: 'Email', text: 'Sent SOC2 Type II compliance pack and enterprise architecture deck.', time: 'Yesterday, 4:30 PM' }
+                    ]
+                },
+                {
+                    id: 'c2',
+                    name: 'Marcus Vance',
+                    role: 'Chief Operating Officer',
+                    company: 'Northstar Logistics',
+                    email: 'mvance@northstarfreight.com',
+                    phone: '+1 (312) 604-9918',
+                    status: 'Customer',
+                    lastInteraction: '1 day ago',
+                    interactions: [
+                        { type: 'Note', text: 'Signed annual 120-seat enterprise agreement! Kickoff scheduled with Customer Success.', time: 'Yesterday, 11:00 AM' },
+                        { type: 'Call', text: 'Final redlines approved by Northstar legal counsel.', time: '3 days ago' }
+                    ]
+                },
+                {
+                    id: 'c3',
+                    name: 'Priya Nair',
+                    role: 'Head of Procurement',
+                    company: 'Solstice Health',
+                    email: 'priya.nair@solsticehealth.org',
+                    phone: '+1 (617) 442-1089',
+                    status: 'Qualified',
+                    lastInteraction: '3 days ago',
+                    interactions: [
+                        { type: 'Email', text: 'Delivered custom pricing proposal for 3 regional hospital networks.', time: '3 days ago' },
+                        { type: 'Note', text: 'Requires HIPAA BAA addendum before final sign-off.', time: '5 days ago' }
+                    ]
+                },
+                {
+                    id: 'c4',
+                    name: 'Devon Brooks',
+                    role: 'Founder & CEO',
+                    company: 'Kinetix AI',
+                    email: 'devon@kinetix.ai',
+                    phone: '+1 (650) 319-7741',
+                    status: 'Lead',
+                    lastInteraction: '4 days ago',
+                    interactions: [
+                        { type: 'Email', text: 'Inbound demo request via website pricing page.', time: '4 days ago' }
+                    ]
+                },
+                {
+                    id: 'c5',
+                    name: 'Claire Beaumont',
+                    role: 'Director of IT',
+                    company: 'Meridian Retail Group',
+                    email: 'c.beaumont@meridianretail.com',
+                    phone: '+1 (212) 780-3390',
+                    status: 'Customer',
+                    lastInteraction: '5 days ago',
+                    interactions: [
+                        { type: 'Call', text: 'Quarterly Business Review (QBR). Very satisfied; interested in analytics add-on.', time: '5 days ago' }
+                    ]
+                },
+                {
+                    id: 'c6',
+                    name: 'Liam O’Connor',
+                    role: 'Operations Manager',
+                    company: 'Harborline Supply',
+                    email: 'liam@harborlinesupply.com',
+                    phone: '+1 (206) 512-8840',
+                    status: 'Churned',
+                    lastInteraction: '2 weeks ago',
+                    interactions: [
+                        { type: 'Note', text: 'Account paused due to company acquisition and budget freeze.', time: '2 weeks ago' }
+                    ]
+                }
+            ],
+            deals: [
+                { id: 'd1', title: 'Enterprise Platform License', value: 48000, stage: 'Negotiation', contactId: 'c1', closeDate: 'Dec 28' },
+                { id: 'd2', title: 'Global Fleet Telemetry Rollout', value: 72000, stage: 'Closed Won', contactId: 'c2', closeDate: 'Dec 10' },
+                { id: 'd3', title: 'Multi-Site Clinic Deployment', value: 36000, stage: 'Proposal Sent', contactId: 'c3', closeDate: 'Jan 12' },
+                { id: 'd4', title: 'Startup Growth Plan (25 Seats)', value: 14500, stage: 'New Lead', contactId: 'c4', closeDate: 'Jan 20' },
+                { id: 'd5', title: 'POS Analytics Expansion', value: 22000, stage: 'Qualified', contactId: 'c5', closeDate: 'Jan 15' },
+                { id: 'd6', title: 'API Data Warehouse Sync', value: 18500, stage: 'Closed Won', contactId: 'c5', closeDate: 'Dec 04' }
+            ],
+            tasks: [
+                { id: 't1', title: 'Send HIPAA BAA addendum to Priya Nair', contactId: 'c3', priority: 'High', due: 'Today', completed: false },
+                { id: 't2', title: 'Follow up with Elena Rostova on security review', contactId: 'c1', priority: 'High', due: 'Tomorrow', completed: false },
+                { id: 't3', title: 'Schedule 15-min intro call with Devon Brooks', contactId: 'c4', priority: 'Medium', due: 'Dec 16', completed: false },
+                { id: 't4', title: 'Send signed contract & invoice to Northstar Logistics', contactId: 'c2', priority: 'Low', due: 'Completed', completed: true }
+            ],
+            activities: [
+                { icon: 'award', color: 'text-emerald-600 bg-emerald-50', text: '<strong>Marcus Vance</strong> closed deal <em>Global Fleet Telemetry Rollout</em> ($72,000)', time: '2h ago' },
+                { icon: 'phone', color: 'text-brand-600 bg-brand-50', text: 'Logged discovery call with <strong>Elena Rostova</strong> (Aether Dynamics)', time: '4h ago' },
+                { icon: 'file-text', color: 'text-amber-600 bg-amber-50', text: 'Moved <em>Multi-Site Clinic Deployment</em> to <strong>Proposal Sent</strong>', time: '1d ago' },
+                { icon: 'user-plus', color: 'text-purple-600 bg-purple-50', text: 'New inbound lead added: <strong>Devon Brooks</strong> (Kinetix AI)', time: '2d ago' }
+            ]
+        };
+
+        // --- 2. APPLICATION STATE ---
+        let state = JSON.parse(JSON.stringify(INITIAL_DATA));
+        let activeTab = 'dashboard';
+        let contactStatusFilter = 'All';
+        let activeDrawerContactId = null;
+        let draggedDealId = null;
+
+        // --- 3. UTILITY FUNCTIONS ---
+        function formatCurrency(num) {
+            return new Intl.NumberFormat('en-US', {
+                style: 'currency',
+                currency: 'USD',
+                maximumFractionDigits: 0
+            }).format(num);
+        }
+
+        function getContactById(id) {
+            return state.contacts.find(c => c.id === id) || { name: 'Unknown', company: '—', role: '', email: '', phone: '', status: 'Lead', interactions: [] };
+        }
+
+        function getInitials(name) {
+            return name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
+        }
+
+        function getStatusBadgeHTML(status) {
+            const styles = {
+                'Lead': 'bg-slate-100 text-slate-700 border-slate-200',
+                'Qualified': 'bg-blue-50 text-blue-700 border-blue-200',
+                'Customer': 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                'Churned': 'bg-rose-50 text-rose-700 border-rose-200'
+            };
+            const cls = styles[status] || styles['Lead'];
+            return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${cls}">${status}</span>`;
+        }
+
+        function logGlobalActivity(icon, color, text) {
+            state.activities.unshift({ icon, color, text, time: 'Just now' });
+            if (state.activities.length > 15) state.activities.pop();
+        }
+
+        function showToast(message) {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = 'bg-slate-900 text-white text-xs font-medium px-4 py-3 rounded-xl shadow-lg flex items-center gap-2.5 transform transition-all duration-300 translate-y-2 opacity-0';
+            toast.innerHTML = `<i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 shrink-0"></i><span>${message}</span>`;
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // --- 4. NAVIGATION & RESPONSIVE SIDEBAR ---
+        function switchTab(tabId) {
+            activeTab = tabId;
+
+            // Update views
+            document.querySelectorAll('.tab-view').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`view-${tabId}`).classList.remove('hidden');
+
+            // Update sidebar button states
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                if (btn.dataset.tab === tabId) {
+                    btn.className = 'nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all bg-brand-600 text-white shadow-sm';
+                } else {
+                    btn.className = 'nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800/80 hover:text-white transition-all';
+                }
+            });
+
+            // Update Header Titles
+            const meta = {
+                dashboard: { title: 'Dashboard Overview', sub: 'Real-time revenue metrics, pipeline health, and recent activity' },
+                contacts: { title: 'Contacts & Leads', sub: 'Manage customer profiles, lifecycle stages, and interaction logs' },
+                pipeline: { title: 'Sales Pipeline', sub: 'Interactive Kanban board to track deals from lead to close' },
+                tasks: { title: 'Activity & Tasks', sub: 'Stay on top of follow-ups, calls, and deliverables' }
+            };
+            document.getElementById('page-title').textContent = meta[tabId].title;
+            document.getElementById('page-subtitle').textContent = meta[tabId].sub;
+
+            // Close mobile sidebar if open
+            const sidebar = document.getElementById('sidebar');
+            if (!sidebar.classList.contains('-translate-x-full') && window.innerWidth < 1024) {
+                toggleMobileSidebar();
+            }
+
+            renderAll();
+        }
+
+        function toggleMobileSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const backdrop = document.getElementById('sidebar-backdrop');
+            sidebar.classList.toggle('-translate-x-full');
+            backdrop.classList.toggle('hidden');
+        }
+
+        // --- 5. RENDER FUNCTIONS ---
+        function renderAll() {
+            updateSidebarBadges();
+            renderDashboard();
+            renderContacts();
+            renderPipeline();
+            renderTasks();
+            populateContactDropdowns();
+            lucide.createIcons();
+        }
+
+        function updateSidebarBadges() {
+            document.getElementById('nav-contact-count').textContent = state.contacts.length;
+            document.getElementById('nav-deal-count').textContent = state.deals.length;
+            const openTasks = state.tasks.filter(t => !t.completed).length;
+            document.getElementById('nav-task-count').textContent = openTasks;
+        }
+
+        // 5A. Render Dashboard Overview
+        function renderDashboard() {
+            const openDeals = state.deals.filter(d => d.stage !== 'Closed Won');
+            const wonDeals = state.deals.filter(d => d.stage === 'Closed Won');
+            const totalPipelineVal = openDeals.reduce((sum, d) => sum + Number(d.value), 0);
+            const closedWonVal = wonDeals.reduce((sum, d) => sum + Number(d.value), 0);
+            const activeLeadsCount = state.contacts.filter(c => c.status === 'Lead' || c.status === 'Qualified').length;
+            const winRate = state.deals.length > 0 ? Math.round((wonDeals.length / state.deals.length) * 100) : 0;
+            const avgDeal = state.deals.length > 0 ? Math.round((totalPipelineVal + closedWonVal) / state.deals.length) : 0;
+
+            // KPIs
+            document.getElementById('kpi-pipeline-value').textContent = formatCurrency(totalPipelineVal);
+            document.getElementById('kpi-open-deals-sub').textContent = `Across ${openDeals.length} active pipeline deals`;
+
+            document.getElementById('kpi-active-leads').textContent = activeLeadsCount;
+            document.getElementById('kpi-total-contacts-sub').textContent = `Out of ${state.contacts.length} total contacts`;
+
+            document.getElementById('kpi-win-rate').textContent = `${winRate}%`;
+            document.getElementById('kpi-win-rate-sub').textContent = `${wonDeals.length} won of ${state.deals.length} total deals`;
+
+            document.getElementById('kpi-closed-won').textContent = formatCurrency(closedWonVal);
+            document.getElementById('kpi-closed-count-badge').textContent = `${wonDeals.length} Deal${wonDeals.length === 1 ? '' : 's'}`;
+            document.getElementById('dashboard-avg-deal').textContent = `Avg. Deal Size: ${formatCurrency(avgDeal)}`;
+
+            // Stage Bars
+            const grandTotal = totalPipelineVal + closedWonVal || 1;
+            const barsContainer = document.getElementById('dashboard-stage-bars');
+            barsContainer.innerHTML = STAGES.map(stage => {
+                const stageDeals = state.deals.filter(d => d.stage === stage.id);
+                const stageSum = stageDeals.reduce((s, d) => s + Number(d.value), 0);
+                const pct = Math.round((stageSum / grandTotal) * 100);
+                return `
+                    <div>
+                        <div class="flex items-center justify-between text-xs mb-1.5">
+                            <span class="font-semibold text-slate-700 flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 rounded-full ${stage.color}"></span>
+                                ${stage.id} <span class="text-slate-400 font-normal">(${stageDeals.length})</span>
+                            </span>
+                            <span class="font-bold text-slate-900">${formatCurrency(stageSum)} <span class="text-slate-400 font-normal">(${pct}%)</span></span>
+                        </div>
+                        <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                            <div class="h-full ${stage.color} rounded-full transition-all duration-500" style="width: ${pct}%"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            // Recent Activity Feed
+            const feedContainer = document.getElementById('dashboard-activity-feed');
+            feedContainer.innerHTML = state.activities.map(act => `
+                <div class="flex items-start gap-3">
+                    <div class="w-8 h-8 rounded-xl ${act.color} flex items-center justify-center shrink-0 mt-0.5">
+                        <i data-lucide="${act.icon}" class="w-4 h-4"></i>
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <p class="text-xs text-slate-700 leading-relaxed">${act.text}</p>
+                        <span class="text-[11px] text-slate-400">${act.time}</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // 5B. Render Contacts & Leads Table
+        function setContactFilter(status) {
+            contactStatusFilter = status;
+            document.querySelectorAll('.filter-pill').forEach(pill => {
+                if (pill.dataset.status === status) {
+                    pill.className = 'filter-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 text-white transition-all';
+                } else {
+                    pill.className = 'filter-pill px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all';
+                }
+            });
+            renderContacts();
+        }
+
+        function renderContacts() {
+            const query = (document.getElementById('contact-search').value || '').toLowerCase().trim();
+            const tbody = document.getElementById('contacts-table-body');
+            const emptyState = document.getElementById('contacts-empty-state');
+
+            const filtered = state.contacts.filter(c => {
+                const matchesStatus = contactStatusFilter === 'All' || c.status === contactStatusFilter;
+                const matchesQuery = !query ||
+                    c.name.toLowerCase().includes(query) ||
+                    c.company.toLowerCase().includes(query) ||
+                    c.email.toLowerCase().includes(query) ||
+                    c.role.toLowerCase().includes(query);
+                return matchesStatus && matchesQuery;
+            });
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            tbody.innerHTML = filtered.map(c => {
+                const contactDeals = state.deals.filter(d => d.contactId === c.id);
+                const totalDealValue = contactDeals.reduce((sum, d) => sum + Number(d.value), 0);
+
+                return `
+                    <tr onclick="openContactDrawer('${c.id}')" class="hover:bg-slate-50/90 cursor-pointer transition-colors group">
+                        <td class="py-4 px-6">
+                            <div class="flex items-center gap-3">
+                                <div class="w-9 h-9 rounded-xl bg-brand-50 text-brand-700 font-bold text-xs flex items-center justify-center shrink-0 group-hover:bg-brand-600 group-hover:text-white transition-colors">
+                                    ${getInitials(c.name)}
+                                </div>
+                                <div>
+                                    <p class="font-semibold text-slate-900 group-hover:text-brand-600 transition-colors">${c.name}</p>
+                                    <p class="text-xs text-slate-500">${c.email}</p>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="py-4 px-6">
+                            <p class="font-medium text-slate-800">${c.company}</p>
+                            <p class="text-xs text-slate-500">${c.role}</p>
+                        </td>
+                        <td class="py-4 px-6">
+                            ${getStatusBadgeHTML(c.status)}
+                        </td>
+                        <td class="py-4 px-6 font-semibold text-slate-900">
+                            ${totalDealValue > 0 ? formatCurrency(totalDealValue) : '<span class="text-slate-400 font-normal">—</span>'}
+                        </td>
+                        <td class="py-4 px-6 text-xs text-slate-500">
+                            ${c.lastInteraction}
+                        </td>
+                        <td class="py-4 px-6 text-right">
+                            <button onclick="event.stopPropagation(); openContactDrawer('${c.id}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-brand-600 bg-brand-50 hover:bg-brand-100 rounded-lg transition-colors">
+                                View History <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        // 5C. Render Sales Pipeline (Kanban)
+        function renderPipeline() {
+            const board = document.getElementById('kanban-board');
+            let weightedTotal = 0;
+
+            board.innerHTML = STAGES.map((stage, stageIdx) => {
+                const stageDeals = state.deals.filter(d => d.stage === stage.id);
+                const colTotal = stageDeals.reduce((sum, d) => sum + Number(d.value), 0);
+                weightedTotal += colTotal * stage.probability;
+
+                const cardsHTML = stageDeals.map(deal => {
+                    const contact = getContactById(deal.contactId);
+                    const canMoveBack = stageIdx > 0;
+                    const canMoveForward = stageIdx < STAGES.length - 1;
+
+                    return `
+                        <div draggable="true"
+                             ondragstart="handleDragStart(event, '${deal.id}')"
+                             ondragend="handleDragEnd(event)"
+                             class="bg-white p-4 rounded-xl border border-slate-200/90 shadow-2xs hover:shadow-md hover:border-brand-300 transition-all cursor-grab active:cursor-grabbing group">
+                            <div class="flex items-start justify-between gap-2 mb-2">
+                                <span class="text-xs font-semibold text-slate-400">${contact.company}</span>
+                                <span class="text-xs font-bold text-slate-900 bg-slate-100 px-2 py-0.5 rounded-md">${formatCurrency(deal.value)}</span>
+                            </div>
+                            <h4 class="text-sm font-bold text-slate-900 mb-3 leading-snug">${deal.title}</h4>
+                            
+                            <div class="flex items-center justify-between pt-2.5 border-t border-slate-100">
+                                <button onclick="openContactDrawer('${contact.id}')" class="flex items-center gap-2 text-xs text-slate-600 hover:text-brand-600 truncate">
+                                    <span class="w-6 h-6 rounded-full bg-brand-50 text-brand-700 font-bold text-[10px] flex items-center justify-center shrink-0">${getInitials(contact.name)}</span>
+                                    <span class="truncate">${contact.name}</span>
+                                </button>
+
+                                <!-- Stage Move Quick Buttons (Accessibility + Mobile friendly) -->
+                                <div class="flex items-center gap-1 shrink-0">
+                                    ${canMoveBack ? `
+                                        <button onclick="moveDealStage('${deal.id}', -1)" title="Move to ${STAGES[stageIdx - 1].id}" class="p-1 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-md transition-colors">
+                                            <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+                                        </button>
+                                    ` : ''}
+                                    ${canMoveForward ? `
+                                        <button onclick="moveDealStage('${deal.id}', 1)" title="Advance to ${STAGES[stageIdx + 1].id}" class="p-1 text-slate-400 hover:text-brand-600 hover:bg-brand-50 rounded-md transition-colors">
+                                            <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                                        </button>
+                                    ` : ''}
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+                return `
+                    <div ondragover="handleDragOver(event)"
+                         ondragleave="handleDragLeave(event)"
+                         ondrop="handleDrop(event, '${stage.id}')"
+                         class="w-72 sm:w-80 shrink-0 bg-slate-100/80 border border-slate-200/80 rounded-2xl p-3.5 flex flex-col transition-colors">
+                        <!-- Column Header -->
+                        <div class="flex items-center justify-between mb-2 px-1">
+                            <div class="flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 rounded-full ${stage.color}"></span>
+                                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700">${stage.id}</h3>
+                                <span class="text-xs font-semibold bg-white text-slate-600 px-2 py-0.5 rounded-full border border-slate-200">${stageDeals.length}</span>
+                            </div>
+                            <span class="text-xs font-bold text-slate-700">${formatCurrency(colTotal)}</span>
+                        </div>
+
+                        <!-- Cards Container -->
+                        <div class="space-y-3 overflow-y-auto kanban-col-scroll pr-0.5 mt-2">
+                            ${cardsHTML || `<div class="h-24 border-2 border-dashed border-slate-200 rounded-xl flex items-center justify-center text-xs text-slate-400">Drop deals here</div>`}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            document.getElementById('pipeline-weighted-total').textContent = formatCurrency(Math.round(weightedTotal));
+            lucide.createIcons();
+        }
+
+        // 5D. Render Tasks
+        function renderTasks() {
+            const openTasks = state.tasks.filter(t => !t.completed);
+            const completedTasks = state.tasks.filter(t => t.completed);
+
+            document.getElementById('open-tasks-badge').textContent = openTasks.length;
+            document.getElementById('completed-tasks-badge').textContent = completedTasks.length;
+
+            const priorityBadges = {
+                'High': 'bg-rose-50 text-rose-700 border-rose-200',
+                'Medium': 'bg-amber-50 text-amber-700 border-amber-200',
+                'Low': 'bg-slate-100 text-slate-600 border-slate-200'
+            };
+
+            const renderTaskItem = (task) => {
+                const contact = getContactById(task.contactId);
+                return `
+                    <div class="flex items-start gap-3 p-3.5 rounded-xl border ${task.completed ? 'bg-slate-50/60 border-slate-100' : 'bg-white border-slate-200/80 hover:border-brand-300'} transition-all">
+                        <input type="checkbox" ${task.completed ? 'checked' : ''} onchange="toggleTask('${task.id}')" class="mt-1 w-4 h-4 rounded-md text-brand-600 border-slate-300 focus:ring-brand-500 cursor-pointer">
+                        <div class="flex-1 min-w-0">
+                            <p class="text-sm font-medium ${task.completed ? 'line-through text-slate-400' : 'text-slate-900'}">${task.title}</p>
+                            <div class="flex flex-wrap items-center gap-2 mt-1.5">
+                                <span class="text-xs text-slate-500 flex items-center gap-1">
+                                    <i data-lucide="user" class="w-3 h-3"></i> ${contact.name} (${contact.company})
+                                </span>
+                                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full border ${priorityBadges[task.priority]}">${task.priority}</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            };
+
+            document.getElementById('open-tasks-list').innerHTML = openTasks.length
+                ? openTasks.map(renderTaskItem).join('')
+                : `<p class="text-xs text-slate-400 py-6 text-center">All caught up! No pending tasks.</p>`;
+
+            document.getElementById('completed-tasks-list').innerHTML = completedTasks.length
+                ? completedTasks.map(renderTaskItem).join('')
+                : `<p class="text-xs text-slate-400 py-6 text-center">No completed tasks yet.</p>`;
+
+            lucide.createIcons();
+        }
+
+        function populateContactDropdowns() {
+            const optionsHTML = state.contacts.map(c => `<option value="${c.id}">${c.name} — ${c.company}</option>`).join('');
+            document.getElementById('deal-contact-input').innerHTML = optionsHTML;
+            document.getElementById('new-task-contact').innerHTML = optionsHTML;
+        }
+
+        // --- 6. KANBAN DRAG & DROP + MOVE HANDLERS ---
+        function handleDragStart(e, dealId) {
+            draggedDealId = dealId;
+            e.dataTransfer.effectAllowed = 'move';
+            e.target.classList.add('dragging');
+        }
+
+        function handleDragEnd(e) {
+            e.target.classList.remove('dragging');
+            document.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
+        }
+
+        function handleDragOver(e) {
+            e.preventDefault();
+            e.currentTarget.classList.add('drag-over');
+        }
+
+        function handleDragLeave(e) {
+            e.currentTarget.classList.remove('drag-over');
+        }
+
+        function handleDrop(e, targetStageId) {
+            e.preventDefault();
+            e.currentTarget.classList.remove('drag-over');
+            if (!draggedDealId) return;
+
+            const deal = state.deals.find(d => d.id === draggedDealId);
+            if (deal && deal.stage !== targetStageId) {
+                const oldStage = deal.stage;
+                deal.stage = targetStageId;
+
+                // Automatically promote contact to Customer if deal is Closed Won
+                if (targetStageId === 'Closed Won') {
+                    const contact = state.contacts.find(c => c.id === deal.contactId);
+                    if (contact && contact.status !== 'Customer') {
+                        contact.status = 'Customer';
+                    }
+                    logGlobalActivity('award', 'text-emerald-600 bg-emerald-50', `Closed Won: <em>${deal.title}</em> (${formatCurrency(deal.value)})!`);
+                } else {
+                    logGlobalActivity('kanban', 'text-brand-600 bg-brand-50', `Moved <em>${deal.title}</em> from ${oldStage} to <strong>${targetStageId}</strong>`);
+                }
+
+                showToast(`Moved "${deal.title}" to ${targetStageId}`);
+                renderAll();
+            }
+            draggedDealId = null;
+        }
+
+        function moveDealStage(dealId, direction) {
+            const deal = state.deals.find(d => d.id === dealId);
+            if (!deal) return;
+            const currentIdx = STAGES.findIndex(s => s.id === deal.stage);
+            const nextIdx = currentIdx + direction;
+            if (nextIdx >= 0 && nextIdx < STAGES.length) {
+                const newStage = STAGES[nextIdx].id;
+                deal.stage = newStage;
+                if (newStage === 'Closed Won') {
+                    const contact = state.contacts.find(c => c.id === deal.contactId);
+                    if (contact) contact.status = 'Customer';
+                    logGlobalActivity('award', 'text-emerald-600 bg-emerald-50', `Closed Won: <em>${deal.title}</em> (${formatCurrency(deal.value)})!`);
+                } else {
+                    logGlobalActivity('kanban', 'text-brand-600 bg-brand-50', `Moved <em>${deal.title}</em> to <strong>${newStage}</strong>`);
+                }
+                showToast(`Updated stage to ${newStage}`);
+                renderAll();
+            }
+        }
+
+        // --- 7. CONTACT DRAWER & INTERACTION LOGGING ---
+        function openContactDrawer(contactId) {
+            activeDrawerContactId = contactId;
+            const contact = getContactById(contactId);
+            const contactDeals = state.deals.filter(d => d.contactId === contactId);
+            const totalDealVal = contactDeals.reduce((sum, d) => sum + Number(d.value), 0);
+
+            document.getElementById('drawer-avatar').textContent = getInitials(contact.name);
+            document.getElementById('drawer-name').textContent = contact.name;
+            document.getElementById('drawer-status-badge').innerHTML = getStatusBadgeHTML(contact.status);
+            document.getElementById('drawer-role-company').textContent = `${contact.role} at ${contact.company}`;
+            document.getElementById('drawer-email').textContent = contact.email;
+            document.getElementById('drawer-phone').textContent = contact.phone || 'Not provided';
+            document.getElementById('drawer-deal-value').textContent = formatCurrency(totalDealVal);
+            document.getElementById('drawer-status-select').value = contact.status;
+
+            renderDrawerTimeline(contact);
+
+            document.getElementById('contact-drawer-overlay').classList.remove('hidden');
+            document.getElementById('contact-drawer').classList.remove('translate-x-full');
+            lucide.createIcons();
+        }
+
+        function closeContactDrawer() {
+            document.getElementById('contact-drawer-overlay').classList.add('hidden');
+            document.getElementById('contact-drawer').classList.add('translate-x-full');
+            activeDrawerContactId = null;
+        }
+
+        function renderDrawerTimeline(contact) {
+            const timeline = document.getElementById('drawer-timeline');
+            const iconMap = {
+                'Note': { icon: 'file-text', cls: 'bg-brand-100 text-brand-700' },
+                'Call': { icon: 'phone', cls: 'bg-emerald-100 text-emerald-700' },
+                'Email': { icon: 'mail', cls: 'bg-amber-100 text-amber-700' }
+            };
+
+            if (!contact.interactions || contact.interactions.length === 0) {
+                timeline.innerHTML = `<p class="text-xs text-slate-400 pl-10">No interactions logged yet.</p>`;
+                return;
+            }
+
+            timeline.innerHTML = contact.interactions.map(item => {
+                const meta = iconMap[item.type] || iconMap['Note'];
+                return `
+                    <div class="relative flex items-start gap-3.5 pl-1">
+                        <div class="w-7 h-7 rounded-full ${meta.cls} flex items-center justify-center shrink-0 z-10 ring-4 ring-white">
+                            <i data-lucide="${meta.icon}" class="w-3.5 h-3.5"></i>
+                        </div>
+                        <div class="flex-1 bg-slate-50 border border-slate-200/70 rounded-xl p-3">
+                            <div class="flex items-center justify-between mb-1">
+                                <span class="text-xs font-bold text-slate-800">${item.type}</span>
+                                <span class="text-[11px] text-slate-400">${item.time}</span>
+                            </div>
+                            <p class="text-xs text-slate-600 leading-relaxed">${item.text}</p>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        function handleAddInteraction(e) {
+            e.preventDefault();
+            if (!activeDrawerContactId) return;
+
+            const contact = state.contacts.find(c => c.id === activeDrawerContactId);
+            const type = document.querySelector('input[name="interactionType"]:checked').value;
+            const noteInput = document.getElementById('interaction-note-input');
+            const text = noteInput.value.trim();
+            if (!text) return;
+
+            contact.interactions.unshift({
+                type,
+                text,
+                time: 'Just now'
+            });
+            contact.lastInteraction = 'Just now';
+
+            logGlobalActivity('message-square', 'text-brand-600 bg-brand-50', `Logged ${type.toLowerCase()} for <strong>${contact.name}</strong> (${contact.company})`);
+
+            noteInput.value = '';
+            renderDrawerTimeline(contact);
+            renderAll();
+            showToast(`${type} logged for ${contact.name}`);
+        }
+
+        function updateContactStatusFromDrawer() {
+            if (!activeDrawerContactId) return;
+            const contact = state.contacts.find(c => c.id === activeDrawerContactId);
+            const newStatus = document.getElementById('drawer-status-select').value;
+            contact.status = newStatus;
+            document.getElementById('drawer-status-badge').innerHTML = getStatusBadgeHTML(newStatus);
+            logGlobalActivity('refresh-cw', 'text-purple-600 bg-purple-50', `Updated <strong>${contact.name}</strong> status to <strong>${newStatus}</strong>`);
+            renderAll();
+            showToast(`Status updated to ${newStatus}`);
+        }
+
+        // --- 8. MODALS & TASK HANDLERS ---
+        function openAddDealModal() {
+            document.getElementById('add-deal-modal').classList.remove('hidden');
+        }
+        function closeAddDealModal() {
+            document.getElementById('add-deal-modal').classList.add('hidden');
+        }
+
+        function handleCreateDeal(e) {
+            e.preventDefault();
+            const title = document.getElementById('deal-title-input').value.trim();
+            const value = Number(document.getElementById('deal-value-input').value);
+            const stage = document.getElementById('deal-stage-input').value;
+            const contactId = document.getElementById('deal-contact-input').value;
+
+            const newDeal = {
+                id: 'd' + Date.now(),
+                title,
+                value,
+                stage,
+                contactId,
+                closeDate: 'Next Month'
+            };
+
+            state.deals.unshift(newDeal);
+            const contact = getContactById(contactId);
+            logGlobalActivity('plus-circle', 'text-brand-600 bg-brand-50', `Created deal <em>${title}</em> (${formatCurrency(value)}) with <strong>${contact.company}</strong>`);
+
+            e.target.reset();
+            closeAddDealModal();
+            renderAll();
+            showToast(`Added deal "${title}"`);
+        }
+
+        function openAddContactModal() {
+            document.getElementById('add-contact-modal').classList.remove('hidden');
+        }
+        function closeAddContactModal() {
+            document.getElementById('add-contact-modal').classList.add('hidden');
+        }
+
+        function handleCreateContact(e) {
+            e.preventDefault();
+            const name = document.getElementById('contact-name-input').value.trim();
+            const role = document.getElementById('contact-role-input').value.trim();
+            const company = document.getElementById('contact-company-input').value.trim();
+            const status = document.getElementById('contact-status-input').value;
+            const email = document.getElementById('contact-email-input').value.trim();
+            const phone = document.getElementById('contact-phone-input').value.trim();
+
+            const newContact = {
+                id: 'c' + Date.now(),
+                name,
+                role,
+                company,
+                email,
+                phone: phone || '+1 (555) 234-5678',
+                status,
+                lastInteraction: 'Just now',
+                interactions: [
+                    { type: 'Note', text: 'Contact profile created in NexusCRM.', time: 'Just now' }
+                ]
+            };
+
+            state.contacts.unshift(newContact);
+            logGlobalActivity('user-plus', 'text-emerald-600 bg-emerald-50', `Added new contact <strong>${name}</strong> (${company})`);
+
+            e.target.reset();
+            closeAddContactModal();
+            renderAll();
+            showToast(`Added ${name} to Contacts`);
+        }
+
+        function handleAddTask(e) {
+            e.preventDefault();
+            const titleInput = document.getElementById('new-task-title');
+            const title = titleInput.value.trim();
+            const contactId = document.getElementById('new-task-contact').value;
+            const priority = document.getElementById('new-task-priority').value;
+
+            if (!title) return;
+
+            state.tasks.unshift({
+                id: 't' + Date.now(),
+                title,
+                contactId,
+                priority,
+                due: 'Upcoming',
+                completed: false
+            });
+
+            logGlobalActivity('check-square', 'text-amber-600 bg-amber-50', `New ${priority.toLowerCase()}-priority task: <em>${title}</em>`);
+            titleInput.value = '';
+            renderAll();
+            showToast('Task added');
+        }
+
+        function toggleTask(taskId) {
+            const task = state.tasks.find(t => t.id === taskId);
+            if (!task) return;
+            task.completed = !task.completed;
+            if (task.completed) {
+                logGlobalActivity('check-circle', 'text-emerald-600 bg-emerald-50', `Completed task: <em>${task.title}</em>`);
+                showToast('Task marked complete');
+            }
+            renderAll();
+        }
+
+        function resetDemoData() {
+            state = JSON.parse(JSON.stringify(INITIAL_DATA));
+            closeContactDrawer();
+            renderAll();
+            showToast('Sample CRM data restored');
+        }
+
+        // --- 9. INITIALIZE APP ---
+        window.addEventListener('DOMContentLoaded', () => {
+            renderAll();
+        });
+    </script>
+</body>
+</html>
